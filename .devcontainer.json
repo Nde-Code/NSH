@@ -8,11 +8,7 @@
     },
     "postCreateCommand": {
         "Install npm Dependencies": "npm install",
-        "Configure Firebase Realtime Database": "echo \"FIREBASE_REALTIME_DATABASE_URL=\\\"$FIREBASE_REALTIME_DATABASE_URL\\\"\" > .dev.vars",
-        "Configure Firebase Hidden Path": "echo \"FIREBASE_HIDDEN_PATH=\\\"$FIREBASE_HIDDEN_PATH\\\"\" >> .dev.vars",
-        "Configure IP Hash Salt": "echo \"IP_HASH_SALT=\\\"$IP_HASH_SALT\\\"\" >> .dev.vars",
-        "Configure Admin Key": "echo \"ADMIN_KEY=\\\"$ADMIN_KEY\\\"\" >> .dev.vars",
-        "Configure Monitoring Key": "echo \"MONITORING_KEY=\\\"$MONITORING_KEY\\\"\" >> .dev.vars",
+        "Configure Environment Variables": "printf 'FIREBASE_REALTIME_DATABASE_URL=\"%s\"\\nFIREBASE_HIDDEN_PATH=\"%s\"\\nIP_HASH_SALT=\"%s\"\\nADMIN_KEY=\"%s\"\\nMONITORING_KEY=\"%s\"\\n' \"$FIREBASE_REALTIME_DATABASE_URL\" \"$FIREBASE_HIDDEN_PATH\" \"$IP_HASH_SALT\" \"$ADMIN_KEY\" \"$MONITORING_KEY\" > .dev.vars",
         "Generate TypeScript Types": "npm run types"
     },
     "remoteUser": "vscode"
