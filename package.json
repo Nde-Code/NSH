@@ -24,8 +24,8 @@
     },
     "homepage": "https://github.com/Nde-Code/NSH#readme",
     "devDependencies": {
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.2",
         "typescript": "^7.0.2",
-        "wrangler": "^4.168.0"
+        "wrangler": "^4.171.0"
     }
 }
