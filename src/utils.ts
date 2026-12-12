@@ -1,8 +1,8 @@
-import type { StaticConfig, RuntimeConfig, NumericConfigKeys } from '../types/types.ts';
+import type { StaticConfig, RuntimeConfig, NumericConfigKeys } from './types/types.ts';
 
 import { MSG } from './messages.ts';
 
-import { checkTimeRateLimit, hashIP } from '../utilities/rate.ts';
+import { checkTimeRateLimit, hashIP } from './rate.ts';
 
 function getIdRegex(shortUrlIdLength: number): RegExp {
     return new RegExp(`^[a-zA-Z0-9_-]{${shortUrlIdLength}}$`);

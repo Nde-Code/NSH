@@ -1,4 +1,4 @@
-import { printLogLine } from './utils.ts';
+import { printLogLine } from '../utils.ts';
 
 export async function deleteInFirebaseRTDB(
     baseURLWithSecret: string,

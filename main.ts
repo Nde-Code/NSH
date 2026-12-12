@@ -1,14 +1,14 @@
-import { putInFirebaseRTDB } from './utilities/write.ts';
+import { putInFirebaseRTDB } from './src/firebase/write.ts';
 
-import { updateFirebaseCounter } from './utilities/counter.ts';
+import { updateFirebaseCounter } from './src/firebase/counter.ts';
 
-import { readInFirebaseRTDB } from './utilities/read.ts';
+import { readInFirebaseRTDB } from './src/firebase/read.ts';
 
-import { deleteInFirebaseRTDB } from './utilities/delete.ts';
+import { deleteInFirebaseRTDB } from './src/firebase/delete.ts';
 
-import { setIsVerifiedTrue, type VerificationStatus } from './utilities/verify.ts';
+import { setIsVerifiedTrue, type VerificationStatus } from './src/firebase/verify.ts';
 
-import type { Env, StaticConfig, RuntimeConfig, LinkDetails, UrlPostBody } from './types/types.ts';
+import type { Env, StaticConfig, RuntimeConfig, LinkDetails, UrlPostBody } from './src/types/types.ts';
 
 import {
     createJsonResponse,
@@ -21,17 +21,17 @@ import {
     parseJsonBody,
     printLogLine,
     applyRateLimit
-} from './utilities/utils.ts';
+} from './src/utils.ts';
 
-import { type RateLimitResult, checkDailyRateLimit, hashIP } from './utilities/rate.ts';
+import { type RateLimitResult, checkDailyRateLimit, hashIP } from './src/rate.ts';
 
 import { config } from './config.ts';
 
-import { MSG } from './utilities/messages.ts';
+import { MSG } from './src/messages.ts';
 
-import { syncCounterWithDb } from './utilities/sync.ts';
+import { syncCounterWithDb } from './src/firebase/sync.ts';
 
-import { handleHealthCheck } from './utilities/health.ts';
+import { handleHealthCheck } from './src/health.ts';
 
 const configMinValues: Partial<Record<keyof StaticConfig, number>> = {
     RATE_LIMIT_INTERVAL_S: 1,

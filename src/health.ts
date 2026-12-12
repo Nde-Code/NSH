@@ -1,10 +1,10 @@
 import { MSG } from './messages.ts';
 
-import { readInFirebaseRTDB } from './read.ts';
+import { readInFirebaseRTDB } from './firebase/read.ts';
 
 import { createJsonResponse } from './utils.ts';
 
-import type { Env, RuntimeConfig, HealthCheckResult } from '../types/types.ts';
+import type { Env, RuntimeConfig, HealthCheckResult } from './types/types.ts';
 
 export async function handleHealthCheck(env: Env, config: RuntimeConfig): Promise<Response> {
     const timestamp: string = new Date().toISOString();

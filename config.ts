@@ -1,4 +1,4 @@
-import type { StaticConfig } from './types/types.ts';
+import type { StaticConfig } from './src/types/types.ts';
 
 export const config: StaticConfig = {
     RATE_LIMIT_INTERVAL_S: 1,

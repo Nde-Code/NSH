@@ -1,4 +1,4 @@
-import { printLogLine } from './utils.ts';
+import { printLogLine } from '../utils.ts';
 
 import { readInFirebaseRTDB } from './read.ts';
 

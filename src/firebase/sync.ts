@@ -1,6 +1,6 @@
 import { readInFirebaseRTDB } from './read.ts';
 
-import { printLogLine } from './utils.ts';
+import { printLogLine } from '../utils.ts';
 
 export async function syncCounterWithDb(
     baseURLWithSecret: string,
