@@ -1,0 +1,20 @@
+{
+    "file_scan_exclusions": [
+        "**/dist",
+        "**/node_modules",
+        "**/build",
+        "**/.wrangler",
+        "**/worker-configuration.d.ts",
+        "**/.DS_Store",
+        "**/.AppleDouble",
+        "**/.LSOverride",
+        "**/._*",
+        "**/Thumbs.db"
+    ],
+    "tab_size": 4,
+    "hard_tabs": false,
+    "format_on_save": "on",
+    "ensure_final_newline_on_save": true,
+    "remove_trailing_whitespace_on_save": true,
+    "soft_wrap": "none"
+}
