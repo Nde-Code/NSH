@@ -4,13 +4,13 @@
     "private": true,
     "description": "A lightweight URL shortener API built with Wrangler and Firebase Realtime Database.",
     "scripts": {
-        "dev": "wrangler dev",
-        "deploy": "wrangler deploy",
-        "types": "wrangler types",
-        "login": "wrangler login",
-        "check-types": "tsc --noEmit",
-        "format": "prettier --write .",
-        "prettier-check": "prettier . --check"
+        "cf:dev": "wrangler dev",
+        "cf:deploy": "wrangler deploy",
+        "cf:types": "wrangler types",
+        "cf:login": "wrangler login",
+        "ts:check": "tsc --noEmit",
+        "fmt": "prettier --write .",
+        "fmt:check": "prettier . --check"
     },
     "repository": {
         "type": "git",

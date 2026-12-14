@@ -51,15 +51,15 @@ Comments should only be added when a particular implementation detail or decisio
 
 The project uses npm scripts to provide the following commands:
 
-| Command                  | Description                                         |
-| ------------------------ | --------------------------------------------------- |
-| `npm run dev`            | Start the local development server using Wrangler.  |
-| `npm run deploy`         | Deploy the Worker.                                  |
-| `npm run types`          | Generate Cloudflare Workers TypeScript definitions. |
-| `npm run login`          | Authenticate with Cloudflare through Wrangler.      |
-| `npm run check-types`    | Check TypeScript types without generating output.   |
-| `npm run format`         | Format project files using Prettier.                |
-| `npm run prettier-check` | Check formatting without modifying files.           |
+| Command             | Description                                         |
+| ------------------- | --------------------------------------------------- |
+| `npm run cf:dev`    | Start the local development server using Wrangler.  |
+| `npm run cf:deploy` | Deploy the Worker.                                  |
+| `npm run cf:types`  | Generate Cloudflare Workers TypeScript definitions. |
+| `npm run cf:login`  | Authenticate with Cloudflare through Wrangler.      |
+| `npm run ts:check`  | Check TypeScript types without generating output.   |
+| `npm run fmt`       | Format project files using Prettier.                |
+| `npm run fmt:check` | Check formatting without modifying files.           |
 
 ## Commit messages
 
