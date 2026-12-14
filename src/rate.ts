@@ -103,20 +103,14 @@ export async function checkDailyRateLimit(
     return success ? 'OK' : 'KV_QUOTA_EXCEEDED';
 }
 
-export async function hashIP(ip: string, salt: string): Promise<string> {
-    const msgBuffer = new TextEncoder().encode(ip + salt);
+export async function hashIP(ip: string, secret: string): Promise<string> {
+    const encoder: TextEncoder = new TextEncoder();
 
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+    const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
+        'sign'
+    ]);
 
-    const hashArray = new Uint8Array(hashBuffer);
+    const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(ip));
 
-    let hexString = '';
-
-    for (let i = 0; i < hashArray.length; i++) {
-        const b: number = hashArray[i];
-
-        hexString += (b < 16 ? '0' : '') + b.toString(16);
-    }
-
-    return hexString;
+    return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }

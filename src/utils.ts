@@ -78,19 +78,19 @@ export function getApiKeyFromRequest(req: Request): string | null {
 }
 
 export function constantTimeEqual(a: string, b: string): boolean {
-    const maxLen: number = Math.max(a.length, b.length);
+    const encoder = new TextEncoder();
 
-    let result: number = a.length ^ b.length;
+    const bufferA = encoder.encode(a);
+    const bufferB = encoder.encode(b);
 
-    for (let i = 0; i < maxLen; i++) {
-        const charA: number = a.charCodeAt(i) || 0;
+    // Extend the native SubtleCrypto type with Cloudflare's timingSafeEqual API.
+    const subtle = crypto.subtle as SubtleCrypto & {
+        timingSafeEqual(a: ArrayBuffer | ArrayBufferView, b: ArrayBuffer | ArrayBufferView): boolean;
+    };
 
-        const charB: number = b.charCodeAt(i) || 0;
+    if (bufferA.byteLength !== bufferB.byteLength) return false;
 
-        result |= charA ^ charB;
-    }
-
-    return result === 0;
+    return subtle.timingSafeEqual(bufferA, bufferB);
 }
 
 export function normalizeAndValidateURL(input: string): string | null {
