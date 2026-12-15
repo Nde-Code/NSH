@@ -1,10 +1,10 @@
-import type { StaticConfig, RuntimeConfig, NumericConfigKeys } from './types/types.ts';
+import type { StaticConfig, RuntimeConfig, NumericConfigKey } from './types/types.ts';
 
 import { MSG } from './messages.ts';
 
-import { checkTimeRateLimit, hashIP } from './rate.ts';
+import { checkBurstRateLimit, hashIpAddress } from './rate.ts';
 
-function getIdRegex(shortUrlIdLength: number): RegExp {
+function getShortIdPattern(shortUrlIdLength: number): RegExp {
     return new RegExp(`^[a-zA-Z0-9_-]{${shortUrlIdLength}}$`);
 }
 
@@ -22,30 +22,30 @@ export function createJsonResponse(body: object, status: number = 200, headers: 
     });
 }
 
-export function isConfigValidWithMinValues(
+export function hasValidConfigMinimums(
     config: StaticConfig,
-    rules: Partial<Record<NumericConfigKeys, number>>
+    minimumValues: Partial<Record<NumericConfigKey, number>>
 ): boolean {
-    for (const key in rules) {
-        const typedKey = key as NumericConfigKeys;
+    for (const key in minimumValues) {
+        const numericKey = key as NumericConfigKey;
 
-        const minValue = rules[typedKey];
+        const minimumValue = minimumValues[numericKey];
 
-        const value = config[typedKey];
+        const actualValue = config[numericKey];
 
-        if (minValue !== undefined && value < minValue) return false;
+        if (minimumValue !== undefined && actualValue < minimumValue) return false;
     }
 
     return true;
 }
 
-export async function applyRateLimit(req: Request, activeConfig: RuntimeConfig): Promise<Response | null> {
-    const ip: string = req.headers.get('cf-connecting-ip') ?? 'unknown';
+export async function applyRateLimit(request: Request, runtimeConfig: RuntimeConfig): Promise<Response | null> {
+    const ip: string = request.headers.get('cf-connecting-ip') ?? 'unknown';
 
-    const hashedIP: string = await hashIP(ip, activeConfig.IP_HASH_SALT);
+    const hashedIpAddress: string = await hashIpAddress(ip, runtimeConfig.IP_HASH_SALT);
 
-    if (!(await checkTimeRateLimit(hashedIP, activeConfig.RATE_LIMIT_INTERVAL_S)))
-        return createJsonResponse(MSG.RATE_LIMIT_EXCEEDED(activeConfig.RATE_LIMIT_INTERVAL_S), 429);
+    if (!(await checkBurstRateLimit(hashedIpAddress, runtimeConfig.RATE_LIMIT_INTERVAL_S)))
+        return createJsonResponse(MSG.RATE_LIMIT_EXCEEDED(runtimeConfig.RATE_LIMIT_INTERVAL_S), 429);
 
     return null;
 }
@@ -54,24 +54,24 @@ export function printLogLine(level: 'INFO' | 'WARN' | 'ERROR', text: string): vo
     console.log(`[${level}] ${text}`);
 }
 
-export function extractValidID(path: string, shortUrlIdLength: number): string | false {
+export function extractValidShortId(path: string, shortUrlIdLength: number): string | false {
     let slash: number = path.lastIndexOf('/');
 
     if (slash === -1) return false;
 
-    const id: string = path.slice(slash + 1);
+    const shortId: string = path.slice(slash + 1);
 
-    if (id.length !== shortUrlIdLength || !getIdRegex(shortUrlIdLength).test(id)) return false;
+    if (shortId.length !== shortUrlIdLength || !getShortIdPattern(shortUrlIdLength).test(shortId)) return false;
 
-    return id;
+    return shortId;
 }
 
-export function getApiKeyFromRequest(req: Request): string | null {
-    const authHeader: string | null = req.headers.get('authorization');
+export function getRequestApiKey(request: Request): string | null {
+    const authorizationHeader: string | null = request.headers.get('authorization');
 
-    const xApiKey: string | null = req.headers.get('x-api-key');
+    const xApiKey: string | null = request.headers.get('x-api-key');
 
-    if (authHeader?.startsWith('Bearer ')) return authHeader.slice(7).trim();
+    if (authorizationHeader?.startsWith('Bearer ')) return authorizationHeader.slice(7).trim();
     else if (xApiKey) return xApiKey.trim();
 
     return null;
@@ -93,7 +93,7 @@ export function constantTimeEqual(a: string, b: string): boolean {
     return subtle.timingSafeEqual(bufferA, bufferB);
 }
 
-export function normalizeAndValidateURL(input: string): string | null {
+export function normalizeAndValidateUrl(input: string): string | null {
     try {
         const url: URL = new URL(input.trim());
 
@@ -115,16 +115,16 @@ export function normalizeAndValidateURL(input: string): string | null {
     }
 }
 
-export function simpleURLHash(str: string, shortUrlIdLength: number): string {
-    let hash: number = 5381;
+export function hashUrlToShortId(input: string, shortUrlIdLength: number): string {
+    let hashValue: number = 5381;
 
-    let i: number = str.length;
+    let index: number = input.length;
 
-    while (i) {
-        hash = (hash * 33) ^ str.charCodeAt(--i);
+    while (index) {
+        hashValue = (hashValue * 33) ^ input.charCodeAt(--index);
     }
 
-    return (hash >>> 0).toString(36).padEnd(shortUrlIdLength, '0').slice(0, shortUrlIdLength);
+    return (hashValue >>> 0).toString(36).padEnd(shortUrlIdLength, '0').slice(0, shortUrlIdLength);
 }
 
 export async function parseJsonBody<T = unknown>(req: Request, maxKeys: number): Promise<T | null> {

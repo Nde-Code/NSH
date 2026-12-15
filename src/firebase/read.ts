@@ -16,25 +16,25 @@ interface FirebaseQueryOptions {
     shallow?: boolean;
 }
 
-export type ReadResult<T> = {
+export type FirebaseReadResult<T> = {
     data: T | null;
 
     error: boolean;
 };
 
-export async function readInFirebaseRTDB<T>(
-    baseURLWithSecret: string,
-    timeoutValue: number,
+export async function readFirebaseRealtimeDatabase<T>(
+    secretDatabaseBaseUrl: string,
+    timeoutMs: number,
     userAgent: string,
-    pathTo?: string,
+    databasePath?: string,
     options?: FirebaseQueryOptions
-): Promise<ReadResult<T>> {
+): Promise<FirebaseReadResult<T>> {
     const controller = new AbortController();
 
-    const timeoutId = setTimeout(() => controller.abort(), timeoutValue);
+    const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-        let url: string = `${baseURLWithSecret}${pathTo ? '/' + pathTo : ''}.json`;
+        let requestUrl: string = `${secretDatabaseBaseUrl}${databasePath ? '/' + databasePath : ''}.json`;
 
         if (options) {
             const params: URLSearchParams = new URLSearchParams();
@@ -53,10 +53,10 @@ export async function readInFirebaseRTDB<T>(
 
             if (options.shallow !== undefined) params.append('shallow', 'true');
 
-            url += `?${params.toString()}`;
+            requestUrl += `?${params.toString()}`;
         }
 
-        const res = await fetch(url, {
+        const response = await fetch(requestUrl, {
             method: 'GET',
 
             headers: { 'User-Agent': userAgent },
@@ -64,20 +64,20 @@ export async function readInFirebaseRTDB<T>(
             signal: controller.signal
         });
 
-        if (!res.ok) {
-            printLogLine('ERROR', `Read operation failed: Firebase request returned status ${res.status}.`);
+        if (!response.ok) {
+            printLogLine('ERROR', `Read operation failed: Firebase request returned status ${response.status}.`);
 
             return { data: null, error: true };
         }
 
-        const data: T = await res.json();
+        const resultData: T = await response.json();
 
-        return { data, error: false };
+        return { data: resultData, error: false };
     } catch (_err) {
-        printLogLine('ERROR', `Read operation failed: Firebase request failed for ${pathTo || 'root'}.`);
+        printLogLine('ERROR', 'Read operation failed: Firebase request failed.');
 
         return { data: null, error: true };
     } finally {
-        clearTimeout(timeoutId);
+        clearTimeout(timeoutHandle);
     }
 }

@@ -29,13 +29,13 @@ async function safeKvPut(
     }
 }
 
-export async function checkTimeRateLimit(hashedIp: string, limitSeconds: number): Promise<boolean> {
+export async function checkBurstRateLimit(hashedIpAddress: string, limitSeconds: number): Promise<boolean> {
     try {
         const cache = (caches as any)?.default;
 
         if (!cache) return false;
 
-        const cacheKey: string = `https://ratelimit.local/${hashedIp}`;
+        const cacheKey: string = `https://ratelimit.local/${hashedIpAddress}`;
 
         const hit = await cache.match(cacheKey);
 
@@ -56,7 +56,7 @@ export async function checkTimeRateLimit(hashedIp: string, limitSeconds: number)
     }
 }
 
-export async function checkDailyRateLimit(
+export async function checkDailyWriteLimit(
     kv: KVNamespace,
     hashedIp: string,
     maxWrites: number,
@@ -103,7 +103,7 @@ export async function checkDailyRateLimit(
     return success ? 'OK' : 'KV_QUOTA_EXCEEDED';
 }
 
-export async function hashIP(ip: string, secret: string): Promise<string> {
+export async function hashIpAddress(ip: string, secret: string): Promise<string> {
     const encoder: TextEncoder = new TextEncoder();
 
     const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [

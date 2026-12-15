@@ -1,38 +1,38 @@
 import { printLogLine } from '../utils.ts';
 
-import { readInFirebaseRTDB } from './read.ts';
+import { readFirebaseRealtimeDatabase } from './read.ts';
 
-export type VerificationStatus = 'already_verified' | 'verified_now' | 'not_found' | 'error';
+export type LinkVerificationStatus = 'already_verified' | 'verified_now' | 'not_found' | 'error';
 
-type FirebaseData = { is_verified?: boolean };
+type FirebaseLinkVerificationData = { is_verified?: boolean };
 
-export async function setIsVerifiedTrue(
-    baseURLWithSecret: string,
-    timeoutValue: number,
+export async function markLinkAsVerified(
+    secretDatabaseBaseUrl: string,
+    timeoutMs: number,
     userAgent: string,
-    pathTo: string
-): Promise<VerificationStatus> {
-    const { data: currentData, error } = await readInFirebaseRTDB<FirebaseData>(
-        baseURLWithSecret,
-        timeoutValue,
+    databasePath: string
+): Promise<LinkVerificationStatus> {
+    const { data: currentLinkData, error } = await readFirebaseRealtimeDatabase<FirebaseLinkVerificationData>(
+        secretDatabaseBaseUrl,
+        timeoutMs,
         userAgent,
-        pathTo
+        databasePath
     );
 
     if (error) return 'error';
 
-    if (!currentData) return 'not_found';
+    if (!currentLinkData) return 'not_found';
 
-    if (currentData.is_verified === true) return 'already_verified';
+    if (currentLinkData.is_verified === true) return 'already_verified';
 
-    const url: string = `${baseURLWithSecret}/${pathTo}.json`;
+    const requestUrl: string = `${secretDatabaseBaseUrl}/${databasePath}.json`;
 
     const controller = new AbortController();
 
-    const timeoutId = setTimeout(() => controller.abort(), timeoutValue);
+    const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-        const res = await fetch(url, {
+        const response = await fetch(requestUrl, {
             method: 'PATCH',
 
             headers: {
@@ -46,18 +46,18 @@ export async function setIsVerifiedTrue(
             signal: controller.signal
         });
 
-        if (res.ok) {
-            printLogLine('INFO', `Link at ${pathTo} verified successfully.`);
+        if (response.ok) {
+            printLogLine('INFO', `Link at ${databasePath} verified successfully.`);
 
             return 'verified_now';
         }
 
         return 'error';
     } catch (_err) {
-        printLogLine('ERROR', `Failed to verify link at ${pathTo}.`);
+        printLogLine('ERROR', `Failed to verify link at ${databasePath}.`);
 
         return 'error';
     } finally {
-        clearTimeout(timeoutId);
+        clearTimeout(timeoutHandle);
     }
 }

@@ -1,20 +1,20 @@
 import { printLogLine } from '../utils.ts';
 
-export async function putInFirebaseRTDB<T = unknown, U = unknown>(
-    baseURLWithSecret: string,
-    timeoutValue: number,
+export async function writeFirebaseRealtimeDatabase<T = unknown, U = unknown>(
+    secretDatabaseBaseUrl: string,
+    timeoutMs: number,
     userAgent: string,
-    pathTo: string,
+    databasePath: string,
     data: U
 ): Promise<T | null> {
-    const url: string = `${baseURLWithSecret}/${pathTo}.json`;
+    const requestUrl: string = `${secretDatabaseBaseUrl}/${databasePath}.json`;
 
     const controller = new AbortController();
 
-    const timeoutId = setTimeout(() => controller.abort(), timeoutValue);
+    const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-        const res = await fetch(url, {
+        const response = await fetch(requestUrl, {
             method: 'PUT',
 
             headers: {
@@ -28,16 +28,16 @@ export async function putInFirebaseRTDB<T = unknown, U = unknown>(
             signal: controller.signal
         });
 
-        if (!res.ok) return null;
+        if (!response.ok) return null;
 
-        if (pathTo !== 'meta/_url_counter') printLogLine('INFO', `Link written successfully to ${pathTo}.`);
+        if (databasePath !== 'meta/_url_counter') printLogLine('INFO', `Link written successfully to ${databasePath}.`);
 
-        return (await res.json()) as T;
+        return (await response.json()) as T;
     } catch (_err) {
-        printLogLine('ERROR', `Failed to write to ${pathTo}.`);
+        printLogLine('ERROR', `Failed to write to ${databasePath}.`);
 
         return null;
     } finally {
-        clearTimeout(timeoutId);
+        clearTimeout(timeoutHandle);
     }
 }

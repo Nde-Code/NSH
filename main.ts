@@ -1,39 +1,39 @@
-import { putInFirebaseRTDB } from './src/firebase/write.ts';
+import { writeFirebaseRealtimeDatabase } from './src/firebase/write.ts';
 
-import { updateFirebaseCounter } from './src/firebase/counter.ts';
+import { incrementFirebaseCounter } from './src/firebase/counter.ts';
 
-import { readInFirebaseRTDB } from './src/firebase/read.ts';
+import { readFirebaseRealtimeDatabase } from './src/firebase/read.ts';
 
-import { deleteInFirebaseRTDB } from './src/firebase/delete.ts';
+import { deleteFirebaseRealtimeDatabase } from './src/firebase/delete.ts';
 
-import { setIsVerifiedTrue, type VerificationStatus } from './src/firebase/verify.ts';
+import { markLinkAsVerified, type LinkVerificationStatus } from './src/firebase/verify.ts';
 
-import type { Env, StaticConfig, RuntimeConfig, LinkDetails, UrlPostBody } from './src/types/types.ts';
+import type { Env, StaticConfig, RuntimeConfig, LinkDetails, CreateShortUrlRequestBody } from './src/types/types.ts';
 
 import {
     createJsonResponse,
-    isConfigValidWithMinValues,
-    extractValidID,
-    getApiKeyFromRequest,
+    hasValidConfigMinimums,
+    extractValidShortId,
+    getRequestApiKey,
     constantTimeEqual,
-    normalizeAndValidateURL,
-    simpleURLHash,
+    normalizeAndValidateUrl,
+    hashUrlToShortId,
     parseJsonBody,
     printLogLine,
     applyRateLimit
 } from './src/utils.ts';
 
-import { type RateLimitResult, checkDailyRateLimit, hashIP } from './src/rate.ts';
+import { type RateLimitResult, checkDailyWriteLimit, hashIpAddress } from './src/rate.ts';
 
 import { config } from './config.ts';
 
 import { MSG } from './src/messages.ts';
 
-import { syncCounterWithDb } from './src/firebase/sync.ts';
+import { syncCounterWithDatabase } from './src/firebase/sync.ts';
 
 import { handleHealthCheck } from './src/health.ts';
 
-const configMinValues: Partial<Record<keyof StaticConfig, number>> = {
+const minimumConfigValues: Partial<Record<keyof StaticConfig, number>> = {
     RATE_LIMIT_INTERVAL_S: 1,
 
     MAX_DAILY_WRITES: 1,
@@ -53,7 +53,7 @@ const configMinValues: Partial<Record<keyof StaticConfig, number>> = {
     MAX_URL_LENGTH: 100
 };
 
-function getContextualConfig(env: Env): RuntimeConfig {
+function buildRuntimeConfig(env: Env): RuntimeConfig {
     return {
         ...config,
 
@@ -69,34 +69,34 @@ function getContextualConfig(env: Env): RuntimeConfig {
     };
 }
 
-async function handler(req: Request, env: Env): Promise<Response> {
-    const activeConfig: RuntimeConfig = getContextualConfig(env);
+async function handleRequest(request: Request, env: Env): Promise<Response> {
+    const runtimeConfig: RuntimeConfig = buildRuntimeConfig(env);
 
-    const baseUrl: string = activeConfig.FIREBASE_URL.replace(/\/+$/, '');
+    const baseUrl: string = runtimeConfig.FIREBASE_URL.replace(/\/+$/, '');
 
-    const hiddenPath: string = activeConfig.FIREBASE_HIDDEN_PATH.replace(/^\/*/, '/').replace(/\/+$/, '');
+    const firebaseHiddenPath: string = runtimeConfig.FIREBASE_HIDDEN_PATH.replace(/^\/*/, '/').replace(/\/+$/, '');
 
-    const secretDbBase: string = baseUrl + hiddenPath;
+    const secretDatabaseBaseUrl: string = baseUrl + firebaseHiddenPath;
 
-    const url: URL = new URL(req.url);
+    const url: URL = new URL(request.url);
 
     const pathname: string = url.pathname;
 
     if (pathname === '/favicon.ico') return new Response(null, { status: 204 });
 
     if (
-        !activeConfig.FIREBASE_URL ||
-        !activeConfig.FIREBASE_HIDDEN_PATH ||
-        !activeConfig.IP_HASH_SALT ||
-        !activeConfig.ADMIN_KEY ||
-        !activeConfig.MONITORING_KEY
+        !runtimeConfig.FIREBASE_URL ||
+        !runtimeConfig.FIREBASE_HIDDEN_PATH ||
+        !runtimeConfig.IP_HASH_SALT ||
+        !runtimeConfig.ADMIN_KEY ||
+        !runtimeConfig.MONITORING_KEY
     )
         return createJsonResponse(MSG.MISSING_CREDENTIALS, 500);
 
-    if (!isConfigValidWithMinValues(activeConfig, configMinValues) || !activeConfig.USER_AGENT)
+    if (!hasValidConfigMinimums(runtimeConfig, minimumConfigValues) || !runtimeConfig.USER_AGENT)
         return createJsonResponse(MSG.WRONG_CONFIG, 500);
 
-    if (req.method === 'OPTIONS') {
+    if (request.method === 'OPTIONS') {
         return new Response(null, {
             status: 204,
 
@@ -112,44 +112,44 @@ async function handler(req: Request, env: Env): Promise<Response> {
         });
     }
 
-    if (req.method === 'GET' && pathname === '/') return createJsonResponse(MSG.ROOT_URL_MESSAGE, 200);
+    if (request.method === 'GET' && pathname === '/') return createJsonResponse(MSG.ROOT_URL_MESSAGE, 200);
 
-    if (req.method === 'GET' && pathname === '/health') {
-        const rateLimitResponse: Response | null = await applyRateLimit(req, activeConfig);
+    if (request.method === 'GET' && pathname === '/health') {
+        const rateLimitResponse: Response | null = await applyRateLimit(request, runtimeConfig);
 
         if (rateLimitResponse) return rateLimitResponse;
 
-        const apiKey: string | null = getApiKeyFromRequest(req);
+        const apiKey: string | null = getRequestApiKey(request);
 
-        if (!constantTimeEqual(apiKey ?? '', activeConfig.MONITORING_KEY)) {
+        if (!constantTimeEqual(apiKey ?? '', runtimeConfig.MONITORING_KEY)) {
             printLogLine('WARN', 'Unauthorized health check request: invalid/missing API key.');
 
             return createJsonResponse(MSG.WRONG_API_KEY_FOR_MONITOR, 401);
         }
 
-        return await handleHealthCheck(env, activeConfig);
+        return await handleHealthCheck(env, runtimeConfig);
     }
 
-    if (req.method === 'PATCH' && pathname === '/sync-counter') {
-        const rateLimitResponse: Response | null = await applyRateLimit(req, activeConfig);
+    if (request.method === 'PATCH' && pathname === '/sync-counter') {
+        const rateLimitResponse: Response | null = await applyRateLimit(request, runtimeConfig);
 
         if (rateLimitResponse) return rateLimitResponse;
 
-        const apiKey: string | null = getApiKeyFromRequest(req);
+        const apiKey: string | null = getRequestApiKey(request);
 
         if (
-            !constantTimeEqual(apiKey ?? '', activeConfig.ADMIN_KEY) &&
-            !constantTimeEqual(apiKey ?? '', activeConfig.MONITORING_KEY)
+            !constantTimeEqual(apiKey ?? '', runtimeConfig.ADMIN_KEY) &&
+            !constantTimeEqual(apiKey ?? '', runtimeConfig.MONITORING_KEY)
         ) {
             printLogLine('WARN', 'Unauthorized counter sync request: invalid/missing API key.');
 
             return createJsonResponse(MSG.WRONG_API_KEY_FOR_SYNC, 401);
         }
 
-        const { actualCount, success } = await syncCounterWithDb(
-            secretDbBase,
-            activeConfig.FIREBASE_TIMEOUT_MS,
-            activeConfig.USER_AGENT
+        const { actualCount, success } = await syncCounterWithDatabase(
+            secretDatabaseBaseUrl,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.USER_AGENT
         );
 
         if (success) {
@@ -159,14 +159,14 @@ async function handler(req: Request, env: Env): Promise<Response> {
         } else return createJsonResponse(MSG.SERVICE_TEMP_UNAVAILABLE, 503);
     }
 
-    if (req.method === 'GET' && pathname === '/urls') {
-        const rateLimitResponse: Response | null = await applyRateLimit(req, activeConfig);
+    if (request.method === 'GET' && pathname === '/urls') {
+        const rateLimitResponse: Response | null = await applyRateLimit(request, runtimeConfig);
 
         if (rateLimitResponse) return rateLimitResponse;
 
-        const apiKey: string | null = getApiKeyFromRequest(req);
+        const apiKey: string | null = getRequestApiKey(request);
 
-        if (!constantTimeEqual(apiKey ?? '', activeConfig.ADMIN_KEY)) {
+        if (!constantTimeEqual(apiKey ?? '', runtimeConfig.ADMIN_KEY)) {
             printLogLine('WARN', 'Unauthorized URL listing request: invalid/missing API key.');
 
             return createJsonResponse(MSG.WRONG_API_KEY_FOR_URLS_DB, 401);
@@ -178,19 +178,19 @@ async function handler(req: Request, env: Env): Promise<Response> {
 
         const requestedCount: number = countParam
             ? parseInt(countParam)
-            : activeConfig.DEFAULT_NUMBER_OF_LINKS_FROM_COUNT;
+            : runtimeConfig.DEFAULT_NUMBER_OF_LINKS_FROM_COUNT;
 
-        if (isNaN(requestedCount) || requestedCount <= 0 || requestedCount > activeConfig.MAX_NUMBER_OF_LINKS_COUNT)
-            return createJsonResponse(MSG.NOT_VALID_COUNT_PARAMETER(activeConfig.MAX_NUMBER_OF_LINKS_COUNT), 400);
+        if (isNaN(requestedCount) || requestedCount <= 0 || requestedCount > runtimeConfig.MAX_NUMBER_OF_LINKS_COUNT)
+            return createJsonResponse(MSG.NOT_VALID_COUNT_PARAMETER(runtimeConfig.MAX_NUMBER_OF_LINKS_COUNT), 400);
 
         const firebaseLimit: number = cursor ? requestedCount + 2 : requestedCount + 1;
 
-        const { data, error } = await readInFirebaseRTDB<Record<string, LinkDetails>>(
-            secretDbBase,
+        const { data, error } = await readFirebaseRealtimeDatabase<Record<string, LinkDetails>>(
+            secretDatabaseBaseUrl,
 
-            activeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
 
-            activeConfig.USER_AGENT,
+            runtimeConfig.USER_AGENT,
 
             'urls',
             {
@@ -243,28 +243,28 @@ async function handler(req: Request, env: Env): Promise<Response> {
         );
     }
 
-    if (req.method === 'PATCH' && pathname.startsWith('/verify/')) {
-        const rateLimitResponse: Response | null = await applyRateLimit(req, activeConfig);
+    if (request.method === 'PATCH' && pathname.startsWith('/verify/')) {
+        const rateLimitResponse: Response | null = await applyRateLimit(request, runtimeConfig);
 
         if (rateLimitResponse) return rateLimitResponse;
 
-        const ID: string | boolean = extractValidID(pathname, activeConfig.SHORT_URL_ID_LENGTH);
+        const shortId: string | boolean = extractValidShortId(pathname, runtimeConfig.SHORT_URL_ID_LENGTH);
 
-        if (ID === false) return createJsonResponse(MSG.NO_ID, 400);
+        if (shortId === false) return createJsonResponse(MSG.NO_ID, 400);
 
-        const apiKey: string | null = getApiKeyFromRequest(req);
+        const apiKey: string | null = getRequestApiKey(request);
 
-        if (!constantTimeEqual(apiKey ?? '', activeConfig.ADMIN_KEY)) {
+        if (!constantTimeEqual(apiKey ?? '', runtimeConfig.ADMIN_KEY)) {
             printLogLine('WARN', 'Unauthorized link verification request: invalid/missing API key.');
 
             return createJsonResponse(MSG.WRONG_API_KEY_FOR_VERIFICATION, 401);
         }
 
-        const result: VerificationStatus = await setIsVerifiedTrue(
-            secretDbBase,
-            activeConfig.FIREBASE_TIMEOUT_MS,
-            activeConfig.USER_AGENT,
-            'urls/' + ID
+        const result: LinkVerificationStatus = await markLinkAsVerified(
+            secretDatabaseBaseUrl,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.USER_AGENT,
+            'urls/' + shortId
         );
 
         if (result === 'verified_now') return createJsonResponse(MSG.LINK_VERIFIED, 200);
@@ -273,46 +273,46 @@ async function handler(req: Request, env: Env): Promise<Response> {
         else return createJsonResponse(MSG.SERVICE_TEMP_UNAVAILABLE, 503);
     }
 
-    if (req.method === 'DELETE' && pathname.startsWith('/delete/')) {
-        const rateLimitResponse: Response | null = await applyRateLimit(req, activeConfig);
+    if (request.method === 'DELETE' && pathname.startsWith('/delete/')) {
+        const rateLimitResponse: Response | null = await applyRateLimit(request, runtimeConfig);
 
         if (rateLimitResponse) return rateLimitResponse;
 
-        const ID: string | boolean = extractValidID(pathname, activeConfig.SHORT_URL_ID_LENGTH);
+        const shortId: string | boolean = extractValidShortId(pathname, runtimeConfig.SHORT_URL_ID_LENGTH);
 
-        if (ID === false) return createJsonResponse(MSG.NO_ID, 400);
+        if (shortId === false) return createJsonResponse(MSG.NO_ID, 400);
 
-        const apiKey: string | null = getApiKeyFromRequest(req);
+        const apiKey: string | null = getRequestApiKey(request);
 
-        if (!constantTimeEqual(apiKey ?? '', activeConfig.ADMIN_KEY)) {
+        if (!constantTimeEqual(apiKey ?? '', runtimeConfig.ADMIN_KEY)) {
             printLogLine('WARN', 'Unauthorized link deletion request: invalid/missing API key.');
 
             return createJsonResponse(MSG.WRONG_API_KEY_FOR_DELETION, 401);
         }
 
-        const { data: existing, error: readError } = await readInFirebaseRTDB(
-            secretDbBase,
-            activeConfig.FIREBASE_TIMEOUT_MS,
-            activeConfig.USER_AGENT,
-            'urls/' + ID
+        const { data: existing, error: readError } = await readFirebaseRealtimeDatabase(
+            secretDatabaseBaseUrl,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.USER_AGENT,
+            'urls/' + shortId
         );
 
         if (readError) return createJsonResponse(MSG.SERVICE_TEMP_UNAVAILABLE, 503);
 
         if (!existing) return createJsonResponse(MSG.NO_LINK_FOUND_WITH_ID_IN_DB, 404);
 
-        const isDeleted: boolean = await deleteInFirebaseRTDB(
-            secretDbBase,
-            activeConfig.FIREBASE_TIMEOUT_MS,
-            activeConfig.USER_AGENT,
-            'urls/' + ID
+        const isDeleted: boolean = await deleteFirebaseRealtimeDatabase(
+            secretDatabaseBaseUrl,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.USER_AGENT,
+            'urls/' + shortId
         );
 
         if (isDeleted) {
-            await updateFirebaseCounter(
-                secretDbBase,
-                activeConfig.FIREBASE_TIMEOUT_MS,
-                activeConfig.USER_AGENT,
+            await incrementFirebaseCounter(
+                secretDatabaseBaseUrl,
+                runtimeConfig.FIREBASE_TIMEOUT_MS,
+                runtimeConfig.USER_AGENT,
                 'meta',
                 -1
             );
@@ -321,16 +321,16 @@ async function handler(req: Request, env: Env): Promise<Response> {
         } else return createJsonResponse(MSG.SERVICE_TEMP_UNAVAILABLE, 503);
     }
 
-    if (req.method === 'GET' && pathname.startsWith('/url/')) {
-        const ID: string | boolean = extractValidID(pathname, activeConfig.SHORT_URL_ID_LENGTH);
+    if (request.method === 'GET' && pathname.startsWith('/url/')) {
+        const shortId: string | boolean = extractValidShortId(pathname, runtimeConfig.SHORT_URL_ID_LENGTH);
 
-        if (ID === false) return createJsonResponse(MSG.NO_ID, 400);
+        if (shortId === false) return createJsonResponse(MSG.NO_ID, 400);
 
-        const { data, error } = await readInFirebaseRTDB<LinkDetails>(
-            secretDbBase,
-            activeConfig.FIREBASE_TIMEOUT_MS,
-            activeConfig.USER_AGENT,
-            'urls/' + ID
+        const { data, error } = await readFirebaseRealtimeDatabase<LinkDetails>(
+            secretDatabaseBaseUrl,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.USER_AGENT,
+            'urls/' + shortId
         );
 
         if (error) return createJsonResponse(MSG.SERVICE_TEMP_UNAVAILABLE, 503);
@@ -354,17 +354,17 @@ async function handler(req: Request, env: Env): Promise<Response> {
         return createJsonResponse(MSG.NO_LINK_FOUND_WITH_ID_IN_DB, 404);
     }
 
-    if (req.method === 'POST' && pathname === '/post-url') {
-        const hashedIP: string = await hashIP(
-            req.headers.get('cf-connecting-ip') ?? 'unknown',
-            activeConfig.IP_HASH_SALT
+    if (request.method === 'POST' && pathname === '/post-url') {
+        const hashedIpAddress: string = await hashIpAddress(
+            request.headers.get('cf-connecting-ip') ?? 'unknown',
+            runtimeConfig.IP_HASH_SALT
         );
 
-        const rateLimitResponse: Response | null = await applyRateLimit(req, activeConfig);
+        const rateLimitResponse: Response | null = await applyRateLimit(request, runtimeConfig);
 
         if (rateLimitResponse) return rateLimitResponse;
 
-        const data: UrlPostBody | null = await parseJsonBody<UrlPostBody>(req, 1);
+        const data: CreateShortUrlRequestBody | null = await parseJsonBody<CreateShortUrlRequestBody>(request, 1);
 
         if (!data || typeof data.long_url !== 'string' || !data.long_url.trim())
             return createJsonResponse(MSG.INVALID_POST_BODY, 400);
@@ -372,50 +372,50 @@ async function handler(req: Request, env: Env): Promise<Response> {
         if (!('long_url' in data) || Object.getOwnPropertyNames(data).length !== 1)
             return createJsonResponse(MSG.UNEXPECTED_FIELD_IN_BODY, 400);
 
-        const normalizedURL: string | null = normalizeAndValidateURL(data.long_url);
+        const normalizedUrl: string | null = normalizeAndValidateUrl(data.long_url);
 
-        if (!normalizedURL || normalizedURL.includes(`://${url.host}`))
+        if (!normalizedUrl || normalizedUrl.includes(`://${url.host}`))
             return createJsonResponse(MSG.NOT_A_VALID_URL, 400);
 
-        if (normalizedURL.length > activeConfig.MAX_URL_LENGTH)
-            return createJsonResponse(MSG.TOO_LONG_URL(activeConfig.MAX_URL_LENGTH), 400);
+        if (normalizedUrl.length > runtimeConfig.MAX_URL_LENGTH)
+            return createJsonResponse(MSG.TOO_LONG_URL(runtimeConfig.MAX_URL_LENGTH), 400);
 
-        const urlKey: string = simpleURLHash(normalizedURL, activeConfig.SHORT_URL_ID_LENGTH);
+        const urlKey: string = hashUrlToShortId(normalizedUrl, runtimeConfig.SHORT_URL_ID_LENGTH);
 
-        const { data: existing, error: readError } = await readInFirebaseRTDB<LinkDetails>(
-            secretDbBase,
-            activeConfig.FIREBASE_TIMEOUT_MS,
-            activeConfig.USER_AGENT,
+        const { data: existing, error: readError } = await readFirebaseRealtimeDatabase<LinkDetails>(
+            secretDatabaseBaseUrl,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.USER_AGENT,
             'urls/' + urlKey
         );
 
         if (readError) return createJsonResponse(MSG.SERVICE_TEMP_UNAVAILABLE, 503);
 
         if (existing) {
-            if (existing.long_url === normalizedURL)
+            if (existing.long_url === normalizedUrl)
                 return createJsonResponse({ success: `${url.origin}/url/${urlKey}` }, 200);
             else return createJsonResponse(MSG.HASH_COLLISION, 409);
         }
 
-        const rateResult: RateLimitResult = await checkDailyRateLimit(
+        const rateResult: RateLimitResult = await checkDailyWriteLimit(
             env.RATE_LIMIT_KV,
-            hashedIP,
-            activeConfig.MAX_DAILY_WRITES,
-            activeConfig.DAILY_RATE_LIMIT_RESET_DAYS
+            hashedIpAddress,
+            runtimeConfig.MAX_DAILY_WRITES,
+            runtimeConfig.DAILY_RATE_LIMIT_RESET_DAYS
         );
 
         if (rateResult === 'USER_LIMIT')
             return createJsonResponse(
-                MSG.WRITE_LIMIT_EXCEEDED(activeConfig.MAX_DAILY_WRITES, activeConfig.DAILY_RATE_LIMIT_RESET_DAYS),
+                MSG.WRITE_LIMIT_EXCEEDED(runtimeConfig.MAX_DAILY_WRITES, runtimeConfig.DAILY_RATE_LIMIT_RESET_DAYS),
                 429
             );
 
         if (rateResult === 'KV_QUOTA_EXCEEDED') return createJsonResponse(MSG.SERVICE_TEMP_UNAVAILABLE, 503);
 
-        let { data: countValue, error: countError } = await readInFirebaseRTDB<number>(
-            secretDbBase,
-            activeConfig.FIREBASE_TIMEOUT_MS,
-            activeConfig.USER_AGENT,
+        let { data: countValue, error: countError } = await readFirebaseRealtimeDatabase<number>(
+            secretDatabaseBaseUrl,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.USER_AGENT,
             'meta/_url_counter'
         );
 
@@ -424,10 +424,10 @@ async function handler(req: Request, env: Env): Promise<Response> {
         if (countValue === null) {
             printLogLine('INFO', 'Counter not found, initializing to 0.');
 
-            await updateFirebaseCounter(
-                secretDbBase,
-                activeConfig.FIREBASE_TIMEOUT_MS,
-                activeConfig.USER_AGENT,
+            await incrementFirebaseCounter(
+                secretDatabaseBaseUrl,
+                runtimeConfig.FIREBASE_TIMEOUT_MS,
+                runtimeConfig.USER_AGENT,
                 'meta',
                 0
             );
@@ -435,27 +435,33 @@ async function handler(req: Request, env: Env): Promise<Response> {
             countValue = 0;
         }
 
-        if (countValue >= activeConfig.FIREBASE_ENTRIES_LIMIT) return createJsonResponse(MSG.DB_LIMIT_REACHED, 507);
+        if (countValue >= runtimeConfig.FIREBASE_ENTRIES_LIMIT) return createJsonResponse(MSG.DB_LIMIT_REACHED, 507);
 
         const firebaseData: LinkDetails = {
-            long_url: normalizedURL,
+            long_url: normalizedUrl,
 
             post_date: new Date().toISOString(),
 
             is_verified: false
         };
 
-        const result = await putInFirebaseRTDB<LinkDetails, LinkDetails>(
-            secretDbBase,
-            activeConfig.FIREBASE_TIMEOUT_MS,
-            activeConfig.USER_AGENT,
+        const result = await writeFirebaseRealtimeDatabase<LinkDetails, LinkDetails>(
+            secretDatabaseBaseUrl,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.USER_AGENT,
             'urls/' + urlKey,
             firebaseData
         );
 
         if (!result) return createJsonResponse(MSG.LINK_NOT_GENERATED, 500);
 
-        await updateFirebaseCounter(secretDbBase, activeConfig.FIREBASE_TIMEOUT_MS, activeConfig.USER_AGENT, 'meta', 1);
+        await incrementFirebaseCounter(
+            secretDatabaseBaseUrl,
+            runtimeConfig.FIREBASE_TIMEOUT_MS,
+            runtimeConfig.USER_AGENT,
+            'meta',
+            1
+        );
 
         return createJsonResponse({ success: `${url.origin}/url/${urlKey}` }, 201);
     }
@@ -464,9 +470,9 @@ async function handler(req: Request, env: Env): Promise<Response> {
 }
 
 export default {
-    async fetch(req: Request, env: Env): Promise<Response> {
+    async fetch(request: Request, env: Env): Promise<Response> {
         try {
-            return await handler(req, env);
+            return await handleRequest(request, env);
         } catch (_err) {
             printLogLine('ERROR', 'An unexpected error occurred while handling the request.');
 

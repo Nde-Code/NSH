@@ -1,20 +1,20 @@
 import { printLogLine } from '../utils.ts';
 
-export async function updateFirebaseCounter(
-    baseURLWithSecret: string,
-    timeoutValue: number,
+export async function incrementFirebaseCounter(
+    secretDatabaseBaseUrl: string,
+    timeoutMs: number,
     userAgent: string,
-    pathTo: string,
-    step: number
+    databasePath: string,
+    incrementBy: number
 ): Promise<boolean> {
-    const url: string = `${baseURLWithSecret}/${pathTo}.json`;
+    const requestUrl: string = `${secretDatabaseBaseUrl}/${databasePath}.json`;
 
     const controller = new AbortController();
 
-    const timeoutId = setTimeout(() => controller.abort(), timeoutValue);
+    const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-        const res = await fetch(url, {
+        const response = await fetch(requestUrl, {
             method: 'PATCH',
 
             headers: {
@@ -23,17 +23,17 @@ export async function updateFirebaseCounter(
                 'User-Agent': userAgent
             },
 
-            body: JSON.stringify({ _url_counter: { '.sv': { increment: step } } }),
+            body: JSON.stringify({ _url_counter: { '.sv': { increment: incrementBy } } }),
 
             signal: controller.signal
         });
 
-        return res.ok;
+        return response.ok;
     } catch (_err) {
         printLogLine('ERROR', 'Failed to update Firebase links counter.');
 
         return false;
     } finally {
-        clearTimeout(timeoutId);
+        clearTimeout(timeoutHandle);
     }
 }

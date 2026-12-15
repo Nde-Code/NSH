@@ -72,8 +72,8 @@ export interface LinkDetails {
     is_verified: boolean;
 }
 
-export type UrlPostBody = { long_url: string };
+export type CreateShortUrlRequestBody = { long_url: string };
 
-export type NumericConfigKeys = {
+export type NumericConfigKey = {
     [K in keyof StaticConfig]: StaticConfig[K] extends number ? K : never;
 }[keyof StaticConfig];

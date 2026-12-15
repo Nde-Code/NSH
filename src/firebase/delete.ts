@@ -1,19 +1,19 @@
 import { printLogLine } from '../utils.ts';
 
-export async function deleteInFirebaseRTDB(
-    baseURLWithSecret: string,
-    timeoutValue: number,
+export async function deleteFirebaseRealtimeDatabase(
+    secretDatabaseBaseUrl: string,
+    timeoutMs: number,
     userAgent: string,
-    pathTo: string
+    databasePath: string
 ): Promise<boolean> {
-    const url: string = `${baseURLWithSecret}/${pathTo}.json`;
+    const requestUrl: string = `${secretDatabaseBaseUrl}/${databasePath}.json`;
 
     const controller = new AbortController();
 
-    const timeoutId = setTimeout(() => controller.abort(), timeoutValue);
+    const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-        const res = await fetch(url, {
+        const response = await fetch(requestUrl, {
             method: 'DELETE',
 
             headers: { 'User-Agent': userAgent },
@@ -21,15 +21,15 @@ export async function deleteInFirebaseRTDB(
             signal: controller.signal
         });
 
-        if (res.ok) printLogLine('INFO', `Link at ${pathTo} deleted successfully.`);
-        else printLogLine('WARN', `Failed to delete link at ${pathTo} (status ${res.status}).`);
+        if (response.ok) printLogLine('INFO', `Link at ${databasePath} deleted successfully.`);
+        else printLogLine('WARN', `Failed to delete link at ${databasePath} (status ${response.status}).`);
 
-        return res.ok;
+        return response.ok;
     } catch (_err) {
-        printLogLine('ERROR', `Failed to delete link at ${pathTo}.`);
+        printLogLine('ERROR', `Failed to delete link at ${databasePath}.`);
 
         return false;
     } finally {
-        clearTimeout(timeoutId);
+        clearTimeout(timeoutHandle);
     }
 }

@@ -1,12 +1,12 @@
 import { MSG } from './messages.ts';
 
-import { readInFirebaseRTDB } from './firebase/read.ts';
+import { readFirebaseRealtimeDatabase } from './firebase/read.ts';
 
 import { createJsonResponse } from './utils.ts';
 
 import type { Env, RuntimeConfig, HealthCheckResult } from './types/types.ts';
 
-export async function handleHealthCheck(env: Env, config: RuntimeConfig): Promise<Response> {
+export async function handleHealthCheck(env: Env, runtimeConfig: RuntimeConfig): Promise<Response> {
     const timestamp: string = new Date().toISOString();
 
     const checks = {
@@ -20,29 +20,29 @@ export async function handleHealthCheck(env: Env, config: RuntimeConfig): Promis
     };
 
     const configValid: boolean =
-        !!config.FIREBASE_URL &&
-        !!config.FIREBASE_HIDDEN_PATH &&
-        !!config.IP_HASH_SALT &&
-        !!config.ADMIN_KEY &&
-        !!config.MONITORING_KEY;
+        !!runtimeConfig.FIREBASE_URL &&
+        !!runtimeConfig.FIREBASE_HIDDEN_PATH &&
+        !!runtimeConfig.IP_HASH_SALT &&
+        !!runtimeConfig.ADMIN_KEY &&
+        !!runtimeConfig.MONITORING_KEY;
 
     checks.config_valid = configValid;
 
     if (!configValid)
         return createJsonResponse({ status: 'unhealthy', timestamp, checks, message: MSG.WRONG_CONFIG.error }, 503);
 
-    const secretDbBase: string = config.FIREBASE_URL + config.FIREBASE_HIDDEN_PATH;
+    const secretDatabaseBaseUrl: string = runtimeConfig.FIREBASE_URL + runtimeConfig.FIREBASE_HIDDEN_PATH;
 
-    const { data: counterValue, error: fbError } = await readInFirebaseRTDB<number>(
-        secretDbBase,
-        config.FIREBASE_TIMEOUT_MS,
-        config.USER_AGENT,
+    const { data: urlCounterValue, error: firebaseError } = await readFirebaseRealtimeDatabase<number>(
+        secretDatabaseBaseUrl,
+        runtimeConfig.FIREBASE_TIMEOUT_MS,
+        runtimeConfig.USER_AGENT,
         'meta/_url_counter'
     );
 
-    checks.firebase_reachable = !fbError;
+    checks.firebase_reachable = !firebaseError;
 
-    checks.counter_accessible = !fbError && typeof counterValue === 'number';
+    checks.counter_accessible = !firebaseError && typeof urlCounterValue === 'number';
 
     let kvAvailable: boolean = false;
 
@@ -62,13 +62,13 @@ export async function handleHealthCheck(env: Env, config: RuntimeConfig): Promis
 
     checks.kv_store_available = kvAvailable;
 
-    const hasAvailableFirebaseCapacity: boolean =
-        typeof counterValue === 'number' && counterValue < config.FIREBASE_ENTRIES_LIMIT;
+    const hasFirebaseCapacity: boolean =
+        typeof urlCounterValue === 'number' && urlCounterValue < runtimeConfig.FIREBASE_ENTRIES_LIMIT;
 
     const systemDown: boolean = !checks.config_valid || !checks.firebase_reachable;
 
     const degraded: boolean =
-        !systemDown && (!checks.kv_store_available || !checks.counter_accessible || !hasAvailableFirebaseCapacity);
+        !systemDown && (!checks.kv_store_available || !checks.counter_accessible || !hasFirebaseCapacity);
 
     const allHealthy: boolean = !systemDown && !degraded;
 
