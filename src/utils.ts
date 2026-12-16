@@ -105,8 +105,6 @@ export function normalizeAndValidateUrl(input: string): string | null {
 
         if (/^(?:\d{1,3}\.){3}\d{1,3}$|^\[?[0-9a-fA-F:]+\]?$/.test(host)) return null;
 
-        if (/^\d+$/.test(host)) return null;
-
         if (url.username || url.password) return null;
 
         return url.href;

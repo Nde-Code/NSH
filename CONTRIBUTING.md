@@ -51,15 +51,21 @@ Comments should only be added when a particular implementation detail or decisio
 
 The project uses npm scripts to provide the following commands:
 
-| Command             | Description                                         |
-| ------------------- | --------------------------------------------------- |
-| `npm run cf:dev`    | Start the local development server using Wrangler.  |
-| `npm run cf:deploy` | Deploy the Worker.                                  |
-| `npm run cf:types`  | Generate Cloudflare Workers TypeScript definitions. |
-| `npm run cf:login`  | Authenticate with Cloudflare through Wrangler.      |
-| `npm run ts:check`  | Check TypeScript types without generating output.   |
-| `npm run fmt`       | Format project files using Prettier.                |
-| `npm run fmt:check` | Check formatting without modifying files.           |
+| Command                          | Description                                             |
+| -------------------------------- | ------------------------------------------------------- |
+| `npm run cf:dev`                 | Start the local development server using Wrangler.      |
+| `npm run cf:deploy`              | Deploy the Worker.                                      |
+| `npm run cf:types`               | Generate Cloudflare Workers TypeScript definitions.     |
+| `npm run cf:login`               | Authenticate with Cloudflare through Wrangler.          |
+| `npm run ts:check`               | Check TypeScript types without generating output.       |
+| `npm run test:unit`              | Run unit tests.                                         |
+| `npm run test:unit:coverage`     | Run unit tests and enforce coverage thresholds.         |
+| `npm run test:integration`       | Run integration tests in the Cloudflare Worker runtime. |
+| `npm run test:watch:unit`        | Run unit tests in watch mode.                           |
+| `npm run test:watch:integration` | Run integration tests in watch mode.                    |
+| `npm test`                       | Run unit and integration test suites.                   |
+| `npm run fmt:check`              | Check formatting with Prettier.                         |
+| `npm run fmt`                    | Format project files using Prettier.                    |
 
 ## Commit messages
 
@@ -71,39 +77,31 @@ Please use this convention for all commit messages to keep the project history c
 
 Every submitted pull request is subject to automated checks.
 
-The CI pipeline includes the following jobs:
+The CI pipeline includes these testing and quality jobs:
 
 - **type-check:** Uses TypeScript (`tsc --noEmit`) to verify that the code is correctly typed and does not contain TypeScript errors.
+- **unit-test:** Runs isolated unit tests and enforces 100% statement, branch, function, and line coverage.
+- **integration-test:** Runs the API suite inside the Cloudflare Worker test runtime. It is separate from unit tests and generates then verifies `.dev.vars` before starting tests.
 - **format-check:** Uses Prettier to verify that the submitted code follows the project's formatting rules.
 
-Both checks must pass before a pull request can be accepted.
+Pull requests run unit tests, type checks, and formatting checks. The integration job runs on trusted branch pushes and scheduled/manual workflows because it requires repository secrets and accesses the configured Firebase database.
 
-## Integration testing
+## Testing
 
-In addition to the automated checks, NSH uses a dedicated integration test suite to verify the actual behavior of the service.
+Tests are written in TypeScript with Vitest and live in separate directories:
 
-The test suite is maintained separately from the repository: [https://gist.github.com/Nde-Code/9192b375dcee12227f9f9c381a929346](https://gist.github.com/Nde-Code/9192b375dcee12227f9f9c381a929346).
+- `tests/unit/` tests helpers, Firebase adapters, configuration, and Worker route logic with external dependencies isolated.
+- `tests/integration/` exercises the application through the Cloudflare Worker runtime and checks its API behavior against the configured Firebase database.
 
-This is an intentional choice. The script is relatively large, and keeping it outside the repository avoids adding unnecessary weight to an otherwise lightweight project.
+Add focused unit tests beside the relevant domain area under `tests/unit/`. Add API-level scenarios to `tests/integration/`. Import production values from [`config.ts`](config.ts) instead of duplicating them in tests.
 
-Contributors are expected to read and understand this script and run it against their own revision before submitting a pull request.
+Run `npm run test:unit` for unit tests, `npm run test:unit:coverage` for unit tests with coverage, `npm run test:watch:unit` while developing, `npm run test:integration` for API integration tests, or `npm test` for both suites. Coverage reports are written to `coverage/`; the coverage command enforces 100% statements, branches, functions, and lines.
 
-The script tests the actual deployed service and interacts with its database. **Never run it against the public NSH instance or another environment for which you do not have explicit authorization.** Use your own isolated deployment and database for testing.
+Integration tests create links, exercise quotas, and delete their test links afterward. They run the real Worker code, but still interact with the Firebase database configured in `.dev.vars`. **Only run them with an isolated test database or another environment for which you have explicit authorization. Never point them at the public NSH service or a production database.**
 
-After a pull request has been reviewed and its changes have been placed on the `dev` branch, I will also run the integration test suite as part of the validation process.
+Codespaces inject the five required environment variables (`FIREBASE_REALTIME_DATABASE_URL`, `FIREBASE_HIDDEN_PATH`, `IP_HASH_SALT`, `ADMIN_KEY`, and `MONITORING_KEY`) and write them to `.dev.vars` during initialization. `.dev.vars` is git-ignored and must never be committed.
 
-If your changes only affect existing functionality already covered by the test suite, simply indicate in your pull request that the integration tests have been executed successfully.
-
-If you introduce new functionality or modify behavior that is not covered by the existing tests, you must also provide precise instructions for updating the integration test script.
-
-These instructions must include:
-
-- The exact code to add or modify.
-- The exact location where the changes should be made.
-- The necessary test cases and expected results.
-- Code formatted consistently with the existing script.
-
-The instructions must be detailed enough to allow the test suite to be updated without requiring additional explanations or guesswork.
+CI writes `.dev.vars` directly from GitHub Actions secrets, verifies that each required value is present, and only then starts the integration suite. Missing secrets stop the workflow; secret values are not written to logs.
 
 ## Pull requests
 
@@ -124,8 +122,8 @@ Before submitting your pull request, please make sure that:
 - Your changes follow the project's existing conventions.
 - TypeScript checks pass successfully.
 - Prettier formatting checks pass successfully.
-- The integration test suite has been executed against your revision.
-- Any new functionality not covered by the integration tests is properly documented with precise instructions for updating the test script.
+- Unit tests pass with the configured coverage thresholds.
+- Integration tests have been run only against an authorized, isolated test database.
 - Your pull request clearly explains the purpose and implementation of your changes.
 
 Pull requests containing unexplained changes, unnecessary complexity, or code that does not follow the project's conventions may be rejected.

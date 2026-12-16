@@ -10,7 +10,13 @@
         "cf:login": "wrangler login",
         "ts:check": "tsc --noEmit",
         "fmt": "prettier --write .",
-        "fmt:check": "prettier . --check"
+        "fmt:check": "prettier . --check",
+        "test": "npm run test:unit && npm run test:integration",
+        "test:unit": "vitest run --config vitest.unit.config.ts",
+        "test:unit:coverage": "vitest run --config vitest.unit.config.ts --coverage",
+        "test:integration": "vitest run --config vitest.integration.config.ts",
+        "test:watch:unit": "vitest --config vitest.unit.config.ts",
+        "test:watch:integration": "vitest --config vitest.integration.config.ts"
     },
     "repository": {
         "type": "git",
@@ -24,8 +30,11 @@
     },
     "homepage": "https://github.com/Nde-Code/NSH#readme",
     "devDependencies": {
+        "@cloudflare/vitest-plugin": "^1.12.1",
+        "@vitest/coverage-v8": "^5.1.2",
         "prettier": "^3.10.2",
         "typescript": "^7.0.2",
+        "vitest": "^5.1.2",
         "wrangler": "^4.173.1"
     }
 }

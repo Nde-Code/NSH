@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - dev # Additional branch to test changes before deploying.
 
   pull_request:
 
@@ -15,6 +14,7 @@ on:
 
 jobs:
   format-check:
+    name: Format check (Prettier)
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
 
@@ -36,7 +36,8 @@ jobs:
       - name: Check formatting with Prettier
         run: npm run fmt:check
 
-  type-check:
+  typecheck:
+    name: Type check (TypeScript)
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
 
@@ -61,7 +62,31 @@ jobs:
       - name: Check TypeScript types
         run: npm run ts:check
 
-  integration-test:
+  unit-tests:
+    name: Unit tests
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Run unit tests with coverage
+        run: npm run test:unit
+
+  integration-tests:
+    name: Integration tests
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 
@@ -80,17 +105,7 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install requests
-
-      - name: Create environment variables file
+      - name: Create and verify environment variables file
         run: |
           echo "FIREBASE_REALTIME_DATABASE_URL=\"${{ secrets.FIREBASE_REALTIME_DATABASE_URL }}\"" > .dev.vars
           echo "FIREBASE_HIDDEN_PATH=\"${{ secrets.FIREBASE_HIDDEN_PATH }}\"" >> .dev.vars
@@ -98,22 +113,5 @@ jobs:
           echo "ADMIN_KEY=\"${{ secrets.ADMIN_KEY }}\"" >> .dev.vars
           echo "MONITORING_KEY=\"${{ secrets.MONITORING_KEY }}\"" >> .dev.vars
 
-      - name: Start Wrangler dev server
-        run: |
-          npm run cf:dev -- --show-interactive-dev-session=false --port 8787 &
-          sleep 15
-
-      - name: Run API integration tests
-        env:
-          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
-          MONITORING_KEY: ${{ secrets.MONITORING_KEY }}
-        run: |
-          curl -fsSL "${{ vars.GIST_TEST_SCRIPT }}" -o nsh.py
-          python nsh.py \
-            --link "https://test.domain.com" \
-            --remote "http://localhost:8787" \
-            --max-url-length 2000 \
-            --max-daily-write 10 \
-            --timeout 25 \
-            --delay 8 \
-            --id-length 14
+      - name: Run integration tests
+        run: npm run test:integration

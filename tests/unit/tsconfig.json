@@ -1,0 +1,7 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "types": ["vitest/globals", "../../worker-configuration.d.ts"]
+    },
+    "include": ["./**/*.ts", "../../config.ts", "../../main.ts", "../../src/**/*.ts", "../../worker-configuration.d.ts"]
+}
