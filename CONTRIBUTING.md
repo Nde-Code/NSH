@@ -37,7 +37,7 @@ Please make sure that:
 
 Avoid introducing additional dependencies, abstractions, or architectural changes unless they are genuinely necessary.
 
-The project intentionally does not use ESLint. For a project of this size, I consider the additional configuration and maintenance unnecessary. TypeScript and Prettier provide the checks needed for the current codebase.
+The project intentionally does not use ESLint. For a project of this size, the additional configuration and maintenance would provide limited value. TypeScript handles type checking, Vitest provides testing and code coverage, and Prettier ensures consistent code formatting. The Cloudflare Vitest plugin and Wrangler cover the Cloudflare Workers development and testing workflow. These tools provide everything needed for the current codebase without introducing unnecessary dependencies.
 
 ### Comments
 
@@ -126,12 +126,6 @@ Coverage reports are written to `coverage/`; the coverage command enforces 100% 
 Integration tests create links, exercise quotas, and delete their test links afterward. They run the real Worker code, but still interact with the Firebase database configured in `.dev.vars`.
 
 **Only run integration tests with an isolated test database or another environment for which you have explicit authorization. Never point them at the public NSH service or a production database.**
-
-Codespaces inject the five required environment variables (`FIREBASE_REALTIME_DATABASE_URL`, `FIREBASE_HIDDEN_PATH`, `IP_HASH_SALT`, `ADMIN_KEY`, and `MONITORING_KEY`) and write them to `.dev.vars` during initialization.
-
-The `.dev.vars` file is git-ignored and must never be committed.
-
-CI creates `.dev.vars` directly from the corresponding GitHub Actions secrets before running integration tests. All five secrets must be configured in the repository for the integration environment to work correctly. Missing or invalid values can cause the integration tests to fail.
 
 ## Pull requests
 
