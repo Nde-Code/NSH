@@ -3,6 +3,15 @@
     "main": "main.ts",
     "compatibility_date": "2026-08-12",
     "preview_urls": false,
+    "secrets": {
+        "required": [
+            "FIREBASE_REALTIME_DATABASE_URL",
+            "FIREBASE_HIDDEN_PATH",
+            "IP_HASH_SALT",
+            "ADMIN_KEY",
+            "MONITORING_KEY"
+        ]
+    },
     "observability": {
         "enabled": true,
         "head_sampling_rate": 1,

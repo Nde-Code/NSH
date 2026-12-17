@@ -75,16 +75,40 @@ Please use this convention for all commit messages to keep the project history c
 
 ## Continuous integration
 
-Every submitted pull request is subject to automated checks.
+The project uses GitHub Actions to automatically validate changes and maintain the reliability of the codebase.
 
-The CI pipeline includes these testing and quality jobs:
+The CI workflow is triggered by:
 
-- **type-check:** Uses TypeScript (`tsc --noEmit`) to verify that the code is correctly typed and does not contain TypeScript errors.
-- **unit-test:** Runs isolated unit tests and enforces 100% statement, branch, function, and line coverage.
-- **integration-test:** Runs the API suite inside the Cloudflare Worker test runtime. It is separate from unit tests and generates then verifies `.dev.vars` before starting tests.
-- **format-check:** Uses Prettier to verify that the submitted code follows the project's formatting rules.
+- Pushes to the `main` branch.
+- Pull requests.
+- A monthly scheduled execution on the 17th at 01:27 UTC.
+- Manual executions through GitHub Actions (`workflow_dispatch`).
 
-Pull requests run unit tests, type checks, and formatting checks. The integration job runs on trusted branch pushes and scheduled/manual workflows because it requires repository secrets and accesses the configured Firebase database.
+The CI pipeline consists of four jobs:
+
+- **Format check (Prettier):** Installs npm dependencies and runs `npm run fmt:check` to verify that the submitted code follows the project's formatting rules.
+- **Type check (TypeScript):** Installs npm dependencies, generates Cloudflare Workers TypeScript definitions using `npm run cf:types`, and runs `npm run ts:check` to verify that the code is correctly typed.
+- **Unit tests:** Runs `npm run test:unit` to validate individual functions independently of the Worker integration environment.
+- **Integration tests:** Creates `.dev.vars` using the required GitHub Actions secrets and runs `npm run test:integration` against the Cloudflare Worker runtime.
+
+The execution conditions differ depending on the event:
+
+| Job               | Push | Pull request | Schedule | Manual |
+| ----------------- | :--: | :----------: | :------: | :----: |
+| Format check      | Yes  |     Yes      |    No    |  Yes   |
+| Type check        | Yes  |     Yes      |    No    |  Yes   |
+| Unit tests        | Yes  |     Yes      |    No    |  Yes   |
+| Integration tests | Yes  |      No      |   Yes    |  Yes   |
+
+Integration tests are intentionally excluded from pull requests because they require repository secrets and interact with the configured Firebase database.
+
+The scheduled execution runs the integration test suite monthly, providing an additional check of the application against its configured Firebase environment.
+
+The workflow uses Node.js 24 and installs dependencies with `npm ci` to ensure a consistent environment across CI executions.
+
+All jobs use read-only repository permissions (`contents: read`).
+
+Automated checks are an important part of the review process. Contributions must not introduce unexplained failures or bypass existing validation mechanisms.
 
 ## Testing
 
@@ -95,13 +119,19 @@ Tests are written in TypeScript with Vitest and live in separate directories:
 
 Add focused unit tests beside the relevant domain area under `tests/unit/`. Add API-level scenarios to `tests/integration/`. Import production values from [`config.ts`](config.ts) instead of duplicating them in tests.
 
-Run `npm run test:unit` for unit tests, `npm run test:unit:coverage` for unit tests with coverage, `npm run test:watch:unit` while developing, `npm run test:integration` for API integration tests, or `npm test` for both suites. Coverage reports are written to `coverage/`; the coverage command enforces 100% statements, branches, functions, and lines.
+Run `npm run test:unit` for unit tests, `npm run test:unit:coverage` for unit tests with coverage, `npm run test:watch:unit` while developing, `npm run test:integration` for API integration tests, or `npm test` for both suites.
 
-Integration tests create links, exercise quotas, and delete their test links afterward. They run the real Worker code, but still interact with the Firebase database configured in `.dev.vars`. **Only run them with an isolated test database or another environment for which you have explicit authorization. Never point them at the public NSH service or a production database.**
+Coverage reports are written to `coverage/`; the coverage command enforces 100% statements, branches, functions, and lines.
 
-Codespaces inject the five required environment variables (`FIREBASE_REALTIME_DATABASE_URL`, `FIREBASE_HIDDEN_PATH`, `IP_HASH_SALT`, `ADMIN_KEY`, and `MONITORING_KEY`) and write them to `.dev.vars` during initialization. `.dev.vars` is git-ignored and must never be committed.
+Integration tests create links, exercise quotas, and delete their test links afterward. They run the real Worker code, but still interact with the Firebase database configured in `.dev.vars`.
 
-CI writes `.dev.vars` directly from GitHub Actions secrets, verifies that each required value is present, and only then starts the integration suite. Missing secrets stop the workflow; secret values are not written to logs.
+**Only run integration tests with an isolated test database or another environment for which you have explicit authorization. Never point them at the public NSH service or a production database.**
+
+Codespaces inject the five required environment variables (`FIREBASE_REALTIME_DATABASE_URL`, `FIREBASE_HIDDEN_PATH`, `IP_HASH_SALT`, `ADMIN_KEY`, and `MONITORING_KEY`) and write them to `.dev.vars` during initialization.
+
+The `.dev.vars` file is git-ignored and must never be committed.
+
+CI creates `.dev.vars` directly from the corresponding GitHub Actions secrets before running integration tests. All five secrets must be configured in the repository for the integration environment to work correctly. Missing or invalid values can cause the integration tests to fail.
 
 ## Pull requests
 

@@ -1,17 +1,3 @@
-export interface Env {
-    FIREBASE_REALTIME_DATABASE_URL: string;
-
-    FIREBASE_HIDDEN_PATH: string;
-
-    IP_HASH_SALT: string;
-
-    ADMIN_KEY: string;
-
-    MONITORING_KEY: string;
-
-    RATE_LIMIT_KV: KVNamespace;
-}
-
 export interface StaticConfig {
     RATE_LIMIT_INTERVAL_S: number;
 

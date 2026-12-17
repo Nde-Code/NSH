@@ -6,10 +6,6 @@
             "version": "24"
         }
     },
-    "postCreateCommand": {
-        "Install npm Dependencies": "npm install",
-        "Configure Environment Variables": "printf 'FIREBASE_REALTIME_DATABASE_URL=\"%s\"\\nFIREBASE_HIDDEN_PATH=\"%s\"\\nIP_HASH_SALT=\"%s\"\\nADMIN_KEY=\"%s\"\\nMONITORING_KEY=\"%s\"\\n' \"$FIREBASE_REALTIME_DATABASE_URL\" \"$FIREBASE_HIDDEN_PATH\" \"$IP_HASH_SALT\" \"$ADMIN_KEY\" \"$MONITORING_KEY\" > .dev.vars",
-        "Generate TypeScript Types": "npm run cf:types"
-    },
+    "postCreateCommand": "npm install && printf 'FIREBASE_REALTIME_DATABASE_URL=\"%s\"\\nFIREBASE_HIDDEN_PATH=\"%s\"\\nIP_HASH_SALT=\"%s\"\\nADMIN_KEY=\"%s\"\\nMONITORING_KEY=\"%s\"\\n' \"$FIREBASE_REALTIME_DATABASE_URL\" \"$FIREBASE_HIDDEN_PATH\" \"$IP_HASH_SALT\" \"$ADMIN_KEY\" \"$MONITORING_KEY\" > .dev.vars && npm run cf:types",
     "remoteUser": "vscode"
 }

@@ -8,7 +8,7 @@ import { deleteFirebaseRealtimeDatabase } from './src/firebase/delete.ts';
 
 import { markLinkAsVerified, type LinkVerificationStatus } from './src/firebase/verify.ts';
 
-import type { Env, StaticConfig, RuntimeConfig, LinkDetails, CreateShortUrlRequestBody } from './src/types/types.ts';
+import type { StaticConfig, RuntimeConfig, LinkDetails, CreateShortUrlRequestBody } from './src/types/types.ts';
 
 import {
     createJsonResponse,
