@@ -88,7 +88,7 @@ The CI pipeline consists of four jobs:
 
 - **Format check (Prettier):** Installs npm dependencies and runs `npm run fmt:check` to verify that the submitted code follows the project's formatting rules.
 - **Type check (TypeScript):** Installs npm dependencies, generates Cloudflare Workers TypeScript definitions using `npm run cf:types`, and runs `npm run ts:check` to verify that the code is correctly typed.
-- **Unit tests:** Runs `npm run test:unit` to validate individual functions independently of the Worker integration environment.
+- **Unit tests:** Runs `npm run test:unit` to validate individual functions independently of the Worker integration environment. Coverage thresholds apply when running `npm run test:unit:coverage`.
 - **Integration tests:** Creates `.dev.vars` using the required GitHub Actions secrets and runs `npm run test:integration` against the Cloudflare Worker runtime.
 
 The execution conditions differ depending on the event:
@@ -146,7 +146,7 @@ Before submitting your pull request, please make sure that:
 - Your changes follow the project's existing conventions.
 - TypeScript checks pass successfully.
 - Prettier formatting checks pass successfully.
-- Unit tests pass with the configured coverage thresholds.
+- Unit tests pass. Run `npm run test:unit:coverage` when checking coverage thresholds.
 - Integration tests have been run only against an authorized, isolated test database.
 - Your pull request clearly explains the purpose and implementation of your changes.
 

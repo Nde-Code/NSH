@@ -11,7 +11,7 @@ This project is intended for **personal use and small-scale deployments**, and r
 
 ## Key features
 
-- **Rate limiting:** daily request quotas and burst traffic protection (anti-spam).
+- **Rate limiting:** burst protection on API endpoints and a daily quota for creating new links.
 - **No duplicates:** prevents storing identical URLs, saving database space.
 - **No sign-up:** no account creation, credit card, or personal data required.
 - **Privacy-conscious:** built with privacy in mind, with GDPR principles considered where relevant.
@@ -26,7 +26,7 @@ This project is intended for **personal use and small-scale deployments**, and r
 | ---------------------------------------------------------------------- | --------------------------------- | --------------------------------- |
 | [https://nsh.nde-code.workers.dev/](https://nsh.nde-code.workers.dev/) | 1 req/IP/sec, 10 new links/IP/day | [Me](https://nde-code.github.io/) |
 
-CORS is enabled only for the URL-posting endpoint, for clear security reasons.
+JSON responses include `Access-Control-Allow-Origin: *`. CORS preflight requests advertise `POST` and `OPTIONS` for browser clients posting new URLs.
 
 > Check the [status page](https://nde-status.instatus.com/) if you experience latency or other issues while using the public online instance.
 
@@ -36,7 +36,7 @@ CORS is enabled only for the URL-posting endpoint, for clear security reasons.
 - Keep an eye on the repository to catch any changes to these limits.
 - The Firebase RTDB database is located in Belgium on the public instance, so users from distant countries may experience some latency.
 - [Smart Placement](https://developers.cloudflare.com/workers/configuration/placement/#enable-smart-placement-1) routing is enabled for a better experience.
-- The rate-limiting system temporarily processes IP addresses, which are pseudonymized using a hash combined with a secret salt before being used for rate limiting. For burst protection, the hashed value is temporarily stored in [Cloudflare Workers Cache](https://developers.cloudflare.com/workers/runtime-apis/cache/), while daily limits use [Cloudflare Workers KV](https://developers.cloudflare.com/kv/). The hashed value is retained only for the time required to enforce these limits and is automatically removed afterward.
+- The rate-limiting system temporarily processes IP addresses, which are pseudonymized using a hash combined with a secret salt before being used for rate limiting. For burst protection, the hashed value is temporarily stored in [Cloudflare Workers Cache](https://developers.cloudflare.com/workers/runtime-apis/cache/); daily limits on new link creation use [Cloudflare Workers KV](https://developers.cloudflare.com/kv/). The hashed value is retained only for the time required to enforce these limits and is automatically removed afterward.
 
 ## Available endpoints
 
@@ -118,21 +118,21 @@ Retrieve a paginated list of shortened links.
 
 **Query parameters:**
 
-| Parameter | Type   | Description                                                          |
-| --------- | ------ | -------------------------------------------------------------------- |
-| `count`   | number | Number of links to retrieve (default: config value, max: restricted) |
-| `cursor`  | string | Last item key from previous page (use `next_cursor` from response)   |
+| Parameter | Type   | Description                                                           |
+| --------- | ------ | --------------------------------------------------------------------- |
+| `count`   | number | Number of links to retrieve (public instance: default `15`, max `50`) |
+| `cursor`  | string | Last item key from previous page (use `next_cursor` from response)    |
 
 **Response codes:**
 
-| Code  | Description                           |
-| ----- | ------------------------------------- |
-| `200` | Successfully returned URLs            |
-| `400` | Invalid `count` or `cursor` parameter |
-| `401` | Invalid or missing API key            |
-| `429` | Rate limit exceeded                   |
-| `500` | Server error                          |
-| `503` | Database retrieval failure            |
+| Code  | Description                         |
+| ----- | ----------------------------------- |
+| `200` | Successfully returned URLs          |
+| `400` | Invalid `count` or cursor not found |
+| `401` | Invalid or missing API key          |
+| `429` | Rate limit exceeded                 |
+| `500` | Server error                        |
+| `503` | Database retrieval failure          |
 
 **Example request:**
 
@@ -237,7 +237,7 @@ Recalculate and sync the metadata counter to match the actual URLs in Firebase. 
 | Code  | Description                                       |
 | ----- | ------------------------------------------------- |
 | `200` | Counter resynced successfully (returns new count) |
-| `401` | Invalid or missing admin key                      |
+| `401` | Invalid or missing admin or monitoring key        |
 | `429` | Rate limit exceeded                               |
 | `500` | Server error                                      |
 | `503` | Database communication failure                    |
