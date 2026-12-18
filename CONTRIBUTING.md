@@ -61,15 +61,15 @@ The project uses npm scripts to provide the following commands:
 | `npm run ts:check:app`           | Check application types using the root configuration.   |
 | `npm run ts:check:unit`          | Check types using the unit test configuration.          |
 | `npm run ts:check:integration`   | Check types using the Worker test configuration.        |
+| `npm run fmt`                    | Format project files using Prettier.                    |
+| `npm run fmt:check`              | Check formatting with Prettier.                         |
+| `npm run check`                  | Check formatting, types, and both test suites.          |
+| `npm run test`                   | Run unit and integration test suites.                   |
 | `npm run test:unit`              | Run unit tests.                                         |
 | `npm run test:unit:coverage`     | Run unit tests and enforce coverage thresholds.         |
 | `npm run test:integration`       | Run integration tests in the Cloudflare Worker runtime. |
 | `npm run test:watch:unit`        | Run unit tests in watch mode.                           |
 | `npm run test:watch:integration` | Run integration tests in watch mode.                    |
-| `npm run test`                   | Run unit and integration test suites.                   |
-| `npm run check`                  | Check formatting, types, and both test suites.          |
-| `npm run fmt:check`              | Check formatting with Prettier.                         |
-| `npm run fmt`                    | Format project files using Prettier.                    |
 
 ## Commit messages
 
