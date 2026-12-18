@@ -57,13 +57,17 @@ The project uses npm scripts to provide the following commands:
 | `npm run cf:deploy`              | Deploy the Worker.                                      |
 | `npm run cf:types`               | Generate Cloudflare Workers TypeScript definitions.     |
 | `npm run cf:login`               | Authenticate with Cloudflare through Wrangler.          |
-| `npm run ts:check`               | Check TypeScript types without generating output.       |
+| `npm run ts:check`               | Check application, unit, and integration types.         |
+| `npm run ts:check:app`           | Check application types using the root configuration.   |
+| `npm run ts:check:unit`          | Check types using the unit test configuration.          |
+| `npm run ts:check:integration`   | Check types using the Worker test configuration.        |
 | `npm run test:unit`              | Run unit tests.                                         |
 | `npm run test:unit:coverage`     | Run unit tests and enforce coverage thresholds.         |
 | `npm run test:integration`       | Run integration tests in the Cloudflare Worker runtime. |
 | `npm run test:watch:unit`        | Run unit tests in watch mode.                           |
 | `npm run test:watch:integration` | Run integration tests in watch mode.                    |
-| `npm test`                       | Run unit and integration test suites.                   |
+| `npm run test`                   | Run unit and integration test suites.                   |
+| `npm run check`                  | Check formatting, types, and both test suites.          |
 | `npm run fmt:check`              | Check formatting with Prettier.                         |
 | `npm run fmt`                    | Format project files using Prettier.                    |
 
@@ -87,7 +91,7 @@ The CI workflow is triggered by:
 The CI pipeline consists of four jobs:
 
 - **Format check (Prettier):** Installs npm dependencies and runs `npm run fmt:check` to verify that the submitted code follows the project's formatting rules.
-- **Type check (TypeScript):** Installs npm dependencies, generates Cloudflare Workers TypeScript definitions using `npm run cf:types`, and runs `npm run ts:check` to verify that the code is correctly typed.
+- **Type check (TypeScript):** Installs npm dependencies, generates Cloudflare Workers TypeScript definitions using `npm run cf:types`, and runs `npm run ts:check` to check application and test types.
 - **Unit tests:** Runs `npm run test:unit` to validate individual functions independently of the Worker integration environment. Coverage thresholds apply when running `npm run test:unit:coverage`.
 - **Integration tests:** Creates `.dev.vars` using the required GitHub Actions secrets and runs `npm run test:integration` against the Cloudflare Worker runtime.
 
@@ -119,7 +123,11 @@ Tests are written in TypeScript with Vitest and live in separate directories:
 
 Add focused unit tests beside the relevant domain area under `tests/unit/`. Add API-level scenarios to `tests/integration/`. Import production values from [`config.ts`](config.ts) instead of duplicating them in tests.
 
-Run `npm run test:unit` for unit tests, `npm run test:unit:coverage` for unit tests with coverage, `npm run test:watch:unit` while developing, `npm run test:integration` for API integration tests, or `npm test` for both suites.
+Run `npm run test` for both suites, `npm run test:unit` for unit tests, or `npm run test:integration` for API integration tests. Use `npm run test:unit:coverage` for unit tests with coverage. For continuous testing, use `npm run test:watch:unit` or `npm run test:watch:integration`.
+
+Generate Worker types with `npm run cf:types` before checking TypeScript. Run `npm run ts:check` to check all three configurations, or use `npm run ts:check:app`, `npm run ts:check:unit`, and `npm run ts:check:integration` individually. Each check uses its corresponding `tsconfig.json` and emits no files.
+
+Run `npm run check` for formatting, TypeScript checks, and both test suites in sequence. It includes integration tests, so configure an isolated test database first.
 
 Coverage reports are written to `coverage/`; the coverage command enforces 100% statements, branches, functions, and lines.
 

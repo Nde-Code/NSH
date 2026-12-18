@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { config } from '../../config.ts';
-import type { Env, LinkDetails } from '../../src/types/types.ts';
+import type { LinkDetails } from '../../src/types/types.ts';
 
 const mocks = vi.hoisted(() => ({
     applyRateLimit: vi.fn(),

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { config } from '../../config.ts';
 import { readFirebaseRealtimeDatabase } from '../../src/firebase/read.ts';
-import type { Env, RuntimeConfig } from '../../src/types/types.ts';
+import type { RuntimeConfig } from '../../src/types/types.ts';
 
 vi.mock('../../src/firebase/read.ts', () => ({
     readFirebaseRealtimeDatabase: vi.fn()

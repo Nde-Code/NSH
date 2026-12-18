@@ -107,9 +107,15 @@ npm run cf:types
 npm run ts:check
 ```
 
-Start the local Worker with `npm run cf:dev`. Run unit and integration tests with `npm test`, or run `npm run test:unit` and `npm run test:integration` separately. Integration tests create and delete links in the configured Firebase database, so use an isolated test database and never use the public service or a production database.
+`npm run ts:check` checks the application, unit tests, and integration tests in sequence. Use `npm run ts:check:app`, `npm run ts:check:unit`, or `npm run ts:check:integration` to check a single configuration. Generate the Wrangler types first so `worker-configuration.d.ts` is available.
+
+Start the local Worker with `npm run cf:dev`. Run `npm run test` to execute both test suites, or use `npm run test:unit` and `npm run test:integration` separately. Integration tests use the Cloudflare Worker runtime and create and delete links in the configured Firebase database, so use an isolated test database and never use the public service or a production database.
+
+Use `npm run test:unit:coverage` to collect unit coverage and enforce the configured thresholds. For continuous testing, use `npm run test:watch:unit` or `npm run test:watch:integration`. The integration watch mode also interacts with the configured database.
 
 Format files with `npm run fmt` or check formatting with `npm run fmt:check`. For the complete command list and CI details, see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+
+Run `npm run check` for formatting, TypeScript checks, and both test suites in sequence. This command includes integration tests, so configure an isolated test database first.
 
 After configuring Cloudflare secrets, deploy with:
 
