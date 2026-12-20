@@ -105,7 +105,7 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Create environment variables file
+      - name: Create integration test environment file
         env:
           FIREBASE_REALTIME_DATABASE_URL: ${{ secrets.FIREBASE_REALTIME_DATABASE_URL }}
           FIREBASE_HIDDEN_PATH: ${{ secrets.FIREBASE_HIDDEN_PATH }}
