@@ -34,11 +34,11 @@
     },
     "homepage": "https://github.com/Nde-Code/NSH#readme",
     "devDependencies": {
-        "@cloudflare/vitest-plugin": "^1.13.0",
+        "@cloudflare/vitest-plugin": "^1.13.2",
         "@vitest/coverage-v8": "^5.1.2",
         "prettier": "^3.10.3",
         "typescript": "^7.1.2",
         "vitest": "^5.1.2",
-        "wrangler": "^4.176.0"
+        "wrangler": "^4.177.0"
     }
 }
