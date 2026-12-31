@@ -108,7 +108,7 @@ Integration tests are intentionally excluded from pull requests because they req
 
 The scheduled execution runs the integration test suite monthly, providing an additional check of the application against its configured Firebase environment.
 
-The workflow uses Node.js 24 and installs dependencies with `npm ci` to ensure a consistent environment across CI executions.
+The workflow uses Node.js 26 and installs dependencies with `npm ci` to ensure a consistent environment across CI executions.
 
 All jobs use read-only repository permissions (`contents: read`).
 

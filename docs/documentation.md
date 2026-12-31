@@ -6,7 +6,7 @@ Built on [Cloudflare Workers](https://workers.cloudflare.com/) with [Wrangler](h
 
 ## Getting started
 
-The repository includes a preconfigured [Dev Container](https://containers.dev/) for [GitHub Codespaces](https://github.com/features/codespaces). It installs Node.js 24 and, on creation, installs npm dependencies, writes configured secrets to `.dev.vars`, and generates Wrangler types. The authoritative setup is [`.devcontainer.json`](../.devcontainer.json).
+The repository includes a preconfigured [Dev Container](https://containers.dev/) for [GitHub Codespaces](https://github.com/features/codespaces). It installs Node.js 26 and, on creation, installs npm dependencies, writes configured secrets to `.dev.vars`, and generates Wrangler types. The authoritative setup is [`.devcontainer.json`](../.devcontainer.json).
 
 Fork the repository if you plan to contribute through a pull request. Before creating a Codespace, configure these values as Codespaces secrets:
 
